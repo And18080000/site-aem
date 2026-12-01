@@ -576,9 +576,10 @@ function ensurePageTransition(type='fade-black'){
  if(layer.classList.contains('arriving'))setTimeout(()=>layer.classList.remove('arriving'),pageTransitionDuration(type,'arriving')+80);
  return layer;
 }
+let activePageTransition='fade-black';
 function setupPageTransitions(type='fade-black'){
- type=pageTransitionType(type);
- const layer=ensurePageTransition(type);
+ activePageTransition=pageTransitionType(type);
+ const layer=ensurePageTransition(activePageTransition);
  document.querySelectorAll('a.page-switch').forEach(a=>{
   if(a.dataset.transitionReady)return;a.dataset.transitionReady='1';
   a.addEventListener('click',event=>{
@@ -586,7 +587,8 @@ function setupPageTransitions(type='fade-black'){
    const href=a.getAttribute('href');if(!href||href.startsWith('#'))return;
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    event.preventDefault();
-   layer.dataset.transition=type;layer.classList.remove('arriving');void layer.offsetWidth;layer.classList.add('leaving');
+   const type=activePageTransition;
+   layer.dataset.transition=type;layer.classList.remove('arriving','leaving');void layer.offsetWidth;layer.classList.add('leaving');
    try{sessionStorage.setItem('aem-transition-type',type);sessionStorage.setItem('aem-transition-pending','1')}catch{}
    setTimeout(()=>location.href=a.href,pageTransitionDuration(type,'leaving'));
   });
@@ -804,6 +806,7 @@ async function refreshCatalog(){
   if(!response.ok)return;
   const state=await response.json(),id=activeBase+'|'+(state.publication||String(state.version??JSON.stringify(state.document)));
   if(!state.document?.geral||id===lastPublication)return;
+  activePageTransition=pageTransitionType(state.document.aemsites?.transicao);ensurePageTransition(activePageTransition);
   if(!lastPublication&&firstDocument&&JSON.stringify(state.document)===JSON.stringify(firstDocument)){lastPublication=id;firstDocument=null;return}
   updateVisibleCovers(state.document);
   if(lastPublication&&(document.querySelector('dialog[open]')||document.querySelector('.form :focus')||[...document.querySelectorAll('video[data-media]:not(.hero-film video),video[data-manual]')].some(v=>!v.paused)))return;
@@ -819,7 +822,4 @@ async function refreshSite(){
 }
 (async()=>{try{await acceptRoute(JSON.parse(localStorage.getItem('aem-public-route')))}catch{}
  firstDocument=embeddedSite;
- try{const cached=JSON.parse(localStorage.getItem('aem-site-language-cache'));if(cached?.base===activeBase&&cached.document?.geral)firstDocument=cached.document}catch{}
- try{render(firstDocument)}catch{firstDocument=embeddedSite;render(embeddedSite)}
- refreshSite()})();setInterval(refreshSite,10000);window.addEventListener('storage',e=>{if(e.key==='aem-catalog-published')refreshCatalog()});window.addEventListener('focus',refreshCatalog);document.addEventListener('visibilitychange',refreshCatalog);
-</script></body></html>
+ try{const cached=JSON.
